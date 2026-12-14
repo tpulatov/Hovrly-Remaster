@@ -1,4 +1,4 @@
-# Hovrly-Remaster — native macOS app
+# Howrly-Remaster — native macOS app
 
 Native macOS menu-bar timezone clocks — a Swift/AppKit rewrite of [hovrly](https://github.com/tarutin/hovrly) (Electron). macOS 13+, no third-party dependencies. Run commands below from `native/`.
 
@@ -35,7 +35,7 @@ settings and an off-screen window; does not launch the app or send input events.
 
 ## Bundle as .app
 
-    ./make_app.sh    # creates hovrly-swift.app + dmg
+    ./make_app.sh    # creates Howrly-Remaster.app + dmg
 
 The bundle includes the original Hovrly icon and an ad-hoc signature for local use.
 This is not an Apple Developer ID signature or notarization: a downloaded copy may

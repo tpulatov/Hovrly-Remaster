@@ -4,7 +4,7 @@ func makeMainMenu() -> NSMenu {
     let menu = NSMenu()
     // AppKit reserves the first submenu for the application, not editing commands.
     let application = NSMenuItem()
-    application.submenu = NSMenu(title: "Hovrly")
+    application.submenu = NSMenu(title: "Howrly-Remaster")
     menu.addItem(application)
     let edit = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
     let submenu = NSMenu(title: "Edit")

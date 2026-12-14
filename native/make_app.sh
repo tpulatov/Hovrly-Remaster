@@ -4,10 +4,11 @@ cd "$(dirname "$0")"
 swift build -c release
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/hovrly-build.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
-APP="$WORK/hovrly-swift.app"
+NAME=Howrly-Remaster
+APP="$WORK/$NAME.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/Hovrly "$APP/Contents/MacOS/Hovrly"
-strip "$APP/Contents/MacOS/Hovrly" 2>/dev/null || true
+cp .build/release/Hovrly "$APP/Contents/MacOS/$NAME"
+strip "$APP/Contents/MacOS/$NAME" 2>/dev/null || true
 cp Sources/Hovrly/Resources/Cities.json "$APP/Contents/Resources/"
 cp Sources/Hovrly/Resources/AppIcon.icns "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" << 'PLIST'
@@ -15,10 +16,10 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleExecutable</key><string>Hovrly</string>
+    <key>CFBundleExecutable</key><string>Howrly-Remaster</string>
     <key>CFBundleIdentifier</key><string>com.hovrly.swift</string>
-    <key>CFBundleName</key><string>Hovrly</string>
-    <key>CFBundleDisplayName</key><string>Hovrly</string>
+    <key>CFBundleName</key><string>Howrly-Remaster</string>
+    <key>CFBundleDisplayName</key><string>Howrly-Remaster</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleVersion</key><string>3.0.0</string>
     <key>CFBundleShortVersionString</key><string>3.0.0</string>
@@ -30,12 +31,12 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
 PLIST
 codesign --force -s - "$APP"
 codesign --verify --strict "$APP"
-hdiutil create -volname "Hovrly" -srcfolder "$APP" -format UDZO "$WORK/hovrly-swift.dmg"
+hdiutil create -volname "$NAME" -srcfolder "$APP" -format UDZO "$WORK/$NAME.dmg"
 # Do not replace previous artifacts until build, signing and image creation succeed.
-if [ -e hovrly-swift.app ]; then mv hovrly-swift.app "$WORK/previous.app"; fi
-if ! mv "$APP" hovrly-swift.app; then
-    if [ -e "$WORK/previous.app" ]; then mv "$WORK/previous.app" hovrly-swift.app; fi
+if [ -e "$NAME.app" ]; then mv "$NAME.app" "$WORK/previous.app"; fi
+if ! mv "$APP" "$NAME.app"; then
+    if [ -e "$WORK/previous.app" ]; then mv "$WORK/previous.app" "$NAME.app"; fi
     exit 1
 fi
-mv -f "$WORK/hovrly-swift.dmg" hovrly-swift.dmg
-echo "Done: hovrly-swift.app, hovrly-swift.dmg"
+mv -f "$WORK/$NAME.dmg" "$NAME.dmg"
+echo "Done: $NAME.app, $NAME.dmg"

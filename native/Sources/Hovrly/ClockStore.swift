@@ -45,8 +45,8 @@ enum L10n {
     static let h24 = ru ? "24-часовой формат" : "24-hour time"
     static let compact = ru ? "Короткие названия городов" : "Compact city names"
     static let autoStart = ru ? "Запуск при входе" : "Launch at login"
-    static let quit = ru ? "Выйти" : "Quit Hovrly"
-    static let about = ru ? "О Hovrly" : "About Hovrly"
+    static let quit = ru ? "Выйти" : "Quit Howrly-Remaster"
+    static let about = ru ? "О Howrly-Remaster" : "About Howrly-Remaster"
     static let dateFormat = ru ? "Формат дня и даты" : "Day & Date Format"
     static func segmentName(_ f: DateFormat) -> String {
         (ru ? ["Полный", "Кратко", "Компакт", "Дата", "Время"]
