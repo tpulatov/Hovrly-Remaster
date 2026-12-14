@@ -1,0 +1,16 @@
+name: Package macOS app
+description: Test, build and package the ad-hoc signed app and DMG
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        cd native
+        bash test.sh
+        bash make_app.sh
+        mkdir -p ../dist
+        NAME="Howrly-Remaster-$(cat VERSION)-$(uname -m)"
+        ditto -c -k --sequesterRsrc --keepParent Howrly-Remaster.app "../dist/$NAME.app.zip"
+        cp Howrly-Remaster.dmg "../dist/$NAME.dmg"
+        cd ../dist
+        shasum -a 256 *.zip *.dmg > SHA256SUMS.txt

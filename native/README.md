@@ -37,6 +37,13 @@ settings and an off-screen window; does not launch the app or send input events.
 
     ./make_app.sh    # creates Howrly-Remaster.app + dmg
 
+Version lives in `VERSION` as `major.minor` (currently `1.0`).
+GitHub Actions **Build** runs on pushes to `master` or manually, tests and packages
+the app, and publishes a numbered prerelease. **Release** runs only on a pushed tag
+such as `v1.0`, checks it against `VERSION`, and publishes a stable release.
+Both attach the app ZIP, DMG and SHA-256 checksums. See [CHANGELOG](../CHANGELOG.md)
+for English/Russian release notes. Stable tags must be created explicitly.
+
 The bundle includes the original Hovrly icon and an ad-hoc signature for local use.
 This is not an Apple Developer ID signature or notarization: a downloaded copy may
 trigger Gatekeeper. Public distribution without that warning requires Developer ID

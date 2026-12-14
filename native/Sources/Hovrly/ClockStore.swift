@@ -135,6 +135,7 @@ final class ClockStore {
     func rename(_ id: String, to title: String) {
         guard let i = clocks.firstIndex(where: { $0.id == id }) else { return }
         let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text != clocks[i].full else { return }
         var updated = clocks
         if updated[i].originalTitle == nil { updated[i].originalTitle = updated[i].full }
         updated[i].full = text.isEmpty ? updated[i].originalTitle! : text

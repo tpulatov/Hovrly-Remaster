@@ -301,3 +301,15 @@ try expect(renameField.currentEditor() == nil && !(editorWindow.firstResponder i
 try expect(renameStore.clocks[0].full == "Live editor text", "closing saves live editor text")
 print("PASS field editor detached and live text saved on close")
 
+let moscow = Clock(city: catalog.search("Moscow")[0])
+renameStore.clocks = [moscow]
+renameStore.rename(moscow.id, to: moscow.full)
+try expect(renameStore.clocks[0] == moscow, "unchanged Moscow label preserves short name")
+let unchangedRow = ClockRowView(store: renameStore, clock: moscow)
+let unchangedField = descendants(unchangedRow, of: NSTextField.self).first { $0.delegate === unchangedRow }!
+let unchangedItem = unchangedField.menu!.items[0]
+_ = unchangedItem.target?.perform(unchangedItem.action!, with: unchangedItem)
+_ = unchangedRow.control(unchangedField, textView: NSTextView(), doCommandBy: #selector(NSResponder.insertNewline(_:)))
+try expect(renameStore.clocks[0].name == "Moscow", "Enter without editing preserves Moscow")
+print("PASS unchanged rename preserves original short name")
+

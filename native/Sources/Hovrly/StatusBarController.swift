@@ -218,7 +218,7 @@ final class StatusBarController: NSObject {
     }
 
     @objc private func openAbout() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/tpulatov/Hovrly-Remaster")!)
+        NSWorkspace.shared.open(URL(string: "https://github.com/tpulatov/Howrly-Remaster")!)
     }
 
     @objc private func quit() {
