@@ -32,7 +32,8 @@ final class PopoverController: NSViewController, NSTextFieldDelegate {
         for case let row as ClockRowView in listStack.arrangedSubviews {
             row.finishEditing()
         }
-        view.window?.makeFirstResponder(nil)
+        view.window?.endEditing(for: nil)
+        view.window?.makeFirstResponder(view.window)
     }
 
     init(store: ClockStore, catalog: CityCatalog = .shared) {
@@ -618,14 +619,15 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
 
     private func endRename(commit: Bool) {
         guard nameField.isEditable else { return }
-        let trimmed = nameField.stringValue.trimmingCharacters(in: .whitespaces)
+        let trimmed = (nameField.currentEditor()?.string ?? nameField.stringValue).trimmingCharacters(in: .whitespaces)
         nameField.isEditable = false
+        nameField.abortEditing()
         if commit { store.rename(clockID, to: trimmed) }
         nameField.isBordered = false
         nameField.drawsBackground = false
         nameField.backgroundColor = nil
         nameField.stringValue = store.clocks.first(where: { $0.id == clockID })?.full ?? clock.full
-        window?.makeFirstResponder(nil)
+        window?.makeFirstResponder(window)
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {

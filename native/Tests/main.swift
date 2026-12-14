@@ -279,3 +279,25 @@ renameRow.finishEditing()
 try expect(!renameRow.isRenaming && renameStore.clocks[0].full == "Saved on close", "closing panel commits and ends rename")
 print("PASS panel-close editing cleanup")
 
+for (identifier, expected) in [("en_US@rg=ruzzzz", "15.12"), ("ru_RU", "15.12"), ("en_GB", "15/12"), ("en_US", "12/15")] {
+    let locale = Locale(identifier: identifier)
+    let date = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12))!
+    let numeric = TZTime.dateString(format: .dateOnly, at: date, locale: locale)
+    try expect(numeric == expected, "regional numeric date: \(identifier)")
+    for _ in 0..<2 {
+        _ = TZTime.time(in: "UTC", at: date, twentyFourHour: true)
+        try expect(TZTime.dateString(format: .compact, at: date, locale: locale).hasSuffix(numeric), "compact preserves regional date")
+        try expect(TZTime.dateString(format: .full, at: date, locale: locale).contains(numeric), "full preserves regional date")
+    }
+}
+print("PASS consistent numeric dates across display modes and mixed language/region locales")
+
+_ = renameItem.target?.perform(renameItem.action!, with: renameItem)
+let closingEditor = renameField.currentEditor() as! NSTextView
+closingEditor.selectAll(nil)
+closingEditor.insertText("Live editor text", replacementRange: closingEditor.selectedRange())
+renameRow.finishEditing()
+try expect(renameField.currentEditor() == nil && !(editorWindow.firstResponder is NSTextView), "closing detaches field editor")
+try expect(renameStore.clocks[0].full == "Live editor text", "closing saves live editor text")
+print("PASS field editor detached and live text saved on close")
+

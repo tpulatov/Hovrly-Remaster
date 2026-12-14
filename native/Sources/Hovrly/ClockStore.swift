@@ -14,13 +14,25 @@ enum TZTime {
         return f.string(from: date)
     }
 
-    static func dateString(format: DateFormat, at date: Date = .now) -> String {
+    static func dateString(format: DateFormat, at date: Date = .now, locale: Locale = .current) -> String {
         guard format != .timeOnly else { return "" }
         let f = formatter
-        f.locale = .current
+        f.locale = locale
         f.timeZone = .current
-        f.setLocalizedDateFormatFromTemplate(["EEEEyyyyMMdd", "EEEMMMdd", "EEEEEEMMdd", "MMdd"][format.rawValue])
-        return f.string(from: date)
+        if format == .short {
+            f.setLocalizedDateFormatFromTemplate("EEEMMMdd")
+            return f.string(from: date)
+        }
+        // ICU can choose different separators for Md and EEMd in mixed
+        // language/region locales. Derive every numeric variant from one pattern.
+        f.setLocalizedDateFormatFromTemplate("yyyyMMdd")
+        if format != .full {
+            f.dateFormat = f.dateFormat.replacingOccurrences(of: #"[/\.\-\s,]*y+[/\.\-\s,]*"#, with: "", options: .regularExpression)
+        }
+        let numeric = f.string(from: date)
+        guard format != .dateOnly else { return numeric }
+        f.dateFormat = format == .full ? "EEEE" : "EEEEEE"
+        return f.string(from: date) + ", " + numeric
     }
 
     static func hour(in tz: String, at date: Date = .now) -> Int {
