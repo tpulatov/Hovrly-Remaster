@@ -62,7 +62,7 @@ needed to build and use your own local copy.
 - Drag rows to reorder
 - Scrollable clock list; panel follows the status item and fits the screen
 - Time slider: scrub to see any city's time at any minute of the day
-- Sun/moon badges (4:00–21:00, as in the original)
+- Sun/moon badges computed locally from solar elevation, city coordinates and the selected instant; includes polar day/night, no network or setting required
 - Settings: 24-hour time, five date formats, compact names, actual launch-at-login status
 - Right-click the status item for About/Quit
 
@@ -73,6 +73,13 @@ filtered to population ≥150,000 and converted to JSON. Russian and English ali
 come from language-tagged `alternateNamesV2`; historic and colloquial entries are excluded.
 Where GeoNames has no Russian name, the original name is retained. Existing saved
 clock titles are never renamed by catalog updates.
+
+Latitude/longitude are bundled with every city and saved with new clocks. Existing
+clocks recover coordinates only from an unambiguous catalog match. Renamed or
+ambiguous old entries without coordinates retain the 04:00–21:00 fallback; re-add
+their city to enable solar calculation. Renaming a new clock keeps its coordinates.
+The solar horizon is -0.833° (average refraction and Sun radius); local terrain and
+weather are not modeled, so transitions are approximate rather than an almanac guarantee.
 
 Rebuild the bundled catalog with `python3 update_cities.py` (downloads GeoNames data,
 including the ~200 MB alternate-names archive; no network is used by the app itself).

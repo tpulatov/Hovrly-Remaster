@@ -193,3 +193,41 @@ _ = searchController.control(search, textView: NSTextView(), doCommandBy: #selec
 try expect(search.stringValue.isEmpty && store.clocks.count == count, "escape cancels without adding")
 print("PASS Russian/English aliases, diacritics, disambiguation, multiple results and selection")
 
+let iso = ISO8601DateFormatter()
+func instant(_ text: String) -> Date { iso.date(from: text)! }
+for city in catalog.cities {
+    try expect(city.latitude != nil && city.longitude != nil, "catalog coordinates complete")
+    try expect((-90...90).contains(city.latitude!) && (-180...180).contains(city.longitude!), "coordinate range")
+}
+// Greenwich, June solstice: sunrise ~03:43 UTC, sunset ~20:21 UTC.
+for (time, day) in [("03:35", false), ("03:50", true), ("20:14", true), ("20:29", false)] {
+    try expect(Daylight.isDay(at: instant("2026-06-21T\(time):00Z"), latitude: 51.48, longitude: 0) == day, "Greenwich horizon \(time)")
+}
+for (latitude, summerDay) in [(69.65, true), (-77.85, false), (90.0, true), (-90.0, false)] {
+    for hour in [0, 6, 12, 18] {
+        let suffix = String(format: "T%02d:00:00Z", hour)
+        try expect(Daylight.isDay(at: instant("2026-06-21" + suffix), latitude: latitude, longitude: 18.96) == summerDay, "polar June")
+        try expect(Daylight.isDay(at: instant("2026-12-21" + suffix), latitude: latitude, longitude: 18.96) == !summerDay, "polar December")
+    }
+}
+let seattle = catalog.search("Seattle")[0]
+let solarClock = Clock(city: seattle)
+try expect(solarClock.isDay(at: instant("2026-12-15T20:00:00Z")), "Seattle daylight")
+try expect(!solarClock.isDay(at: instant("2026-12-15T02:00:00Z")), "Seattle winter evening, before 21h")
+try expect(Daylight.isDay(at: .now, latitude: .nan, longitude: 0) == nil, "invalid coordinates")
+let fallback = Clock(name: "Home", full: "🏡", timezone: "UTC", tray: true)
+try expect(fallback.isDay(at: instant("2026-12-15T12:00:00Z")) && !fallback.isDay(at: instant("2026-12-15T23:00:00Z")), "legacy fallback")
+try expect(catalog.location(for: fallback) == nil, "renamed location not guessed")
+let ambiguous = Clock(name: "Cambridge", full: "Cambridge", timezone: "Europe/London", tray: false)
+let fixtureURL = dir.appendingPathComponent("ambiguous.json")
+try Data(#"[{"n":"Cambridge","c":"GB","t":"Europe/London","i":"1"},{"n":"Cambridge","c":"GB","t":"Europe/London","i":"2"}]"#.utf8).write(to: fixtureURL)
+try expect(CityCatalog(urls: [fixtureURL]).location(for: ambiguous) == nil, "ambiguous location not guessed")
+let migratedDir = dir.appendingPathComponent("solar-import")
+let migrated = ClockStore(directory: migratedDir, legacyURL: legacy, catalog: catalog)
+try expect(migrated.clocks[0].latitude != nil, "old city coordinates recovered")
+migrated.rename(migrated.clocks[0].id, to: "🏡")
+let persisted = ClockStore(directory: migratedDir, catalog: catalog)
+try expect(persisted.clocks[0].latitude == migrated.clocks[0].latitude && persisted.clocks[0].full == "🏡", "coordinates survive rename and reload")
+try expect(try Data(contentsOf: legacy) == original, "solar migration preserves Electron data")
+print("PASS solar horizon, polar seasons, selected instant, coordinates and safe migration")
+

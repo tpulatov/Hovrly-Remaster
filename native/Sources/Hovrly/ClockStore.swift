@@ -23,8 +23,6 @@ enum TZTime {
         return f.string(from: date)
     }
 
-    static func isMorning(hour: Int) -> Bool { (4..<21).contains(hour) }
-
     static func hour(in tz: String, at date: Date = .now) -> Int {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: tz) ?? .current
@@ -81,7 +79,7 @@ final class ClockStore {
         }
     }
 
-    init(directory: URL? = nil, legacyURL: URL? = nil) {
+    init(directory: URL? = nil, legacyURL: URL? = nil, catalog: CityCatalog = .shared) {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = directory ?? support.appendingPathComponent("HovrlySwift")
         url = dir.appendingPathComponent("settings.json")
@@ -105,7 +103,13 @@ final class ClockStore {
             self.error = error.localizedDescription
             writable = false // Never overwrite unreadable user data with defaults.
         }
-        save(.clocks) // Persist generated IDs before the next launch.
+        for i in clocks.indices where clocks[i].latitude == nil || clocks[i].longitude == nil {
+            if let city = catalog.location(for: clocks[i]) {
+                clocks[i].latitude = city.latitude
+                clocks[i].longitude = city.longitude
+            }
+        }
+        save(.clocks) // Persist generated IDs and recovered coordinates.
     }
 
     func toggle(_ id: String) {

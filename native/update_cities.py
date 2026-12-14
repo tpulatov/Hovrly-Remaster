@@ -34,7 +34,7 @@ def rebuild():
         duplicates = collections.Counter((r[2] or r[1], r[8]) for r in rows)
         result = []
         for r in rows:
-            city = dict(i=r[0], n=r[2] or r[1], c=r[8], t=r[17], p=int(r[14]))
+            city = dict(i=r[0], n=r[2] or r[1], c=r[8], t=r[17], p=int(r[14]), lat=float(r[4]), lon=float(r[5]))
             aliases = sorted(names[r[0]], key=lambda a: (a[0] != "ru", not a[1], len(a[2]), a[2]))
             russian = [a[2] for a in aliases if a[0] == "ru"]
             if russian:

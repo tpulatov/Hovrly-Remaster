@@ -213,7 +213,7 @@ final class PopoverController: NSViewController, NSTextFieldDelegate {
     private func addMatch() {
         guard matches.indices.contains(selectedMatch) else { return }
         let city = matches[selectedMatch]
-        let entry = Clock(name: city.name, full: city.fullName, timezone: city.timezone, tray: false)
+        let entry = Clock(city: city)
         if !store.clocks.contains(where: { $0.timezone == entry.timezone && $0.full == entry.full }) {
             store.clocks.append(entry)
         }
@@ -550,8 +550,7 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
     func refresh(date: Date) {
         guard let updated = store.clocks.first(where: { $0.id == clockID }) else { return }
         clock = updated
-        let hour = TZTime.hour(in: clock.timezone, at: date)
-        let morning = TZTime.isMorning(hour: hour)
+        let morning = clock.isDay(at: date)
         badge.refresh(
             time: TZTime.time(in: clock.timezone, at: date, twentyFourHour: store.twentyFourHour),
             morning: morning

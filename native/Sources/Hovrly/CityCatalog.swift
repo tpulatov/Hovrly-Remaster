@@ -44,6 +44,19 @@ final class CityCatalog {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
 
+    /// Never infer a renamed city's location from its timezone alone.
+    func location(for clock: Clock) -> City? {
+        let matches = cities.filter { city in
+            guard city.timezone == clock.timezone else { return false }
+            if normalized(city.fullName) == normalized(clock.full) { return true }
+            let names = [city.name, city.russian, city.alt].compactMap { $0 }.joined(separator: "|").split(separator: "|")
+            let title = normalized(clock.full.components(separatedBy: ",")[0])
+            let country = clock.full.components(separatedBy: ",").dropFirst().last?.trimmingCharacters(in: .whitespaces)
+            return (country == nil || country == city.country) && names.contains { normalized(String($0)) == title }
+        }
+        return matches.count == 1 ? matches[0] : nil
+    }
+
     /// Every query token must match. Exact names precede prefixes and substrings.
     func search(_ rawQuery: String, limit: Int = 8) -> [City] {
         let tokens = normalized(rawQuery).split { $0.isWhitespace || $0 == "," }.map(String.init)

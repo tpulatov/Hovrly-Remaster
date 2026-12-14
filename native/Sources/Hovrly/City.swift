@@ -13,6 +13,8 @@ struct City: Codable, Identifiable, Equatable {
     let geonameID: String?
     let russian: String?
     let region: String?
+    var latitude: Double? = nil
+    var longitude: Double? = nil
 
     var fullName: String { [name, region, country.isEmpty ? nil : country].compactMap { $0 }.joined(separator: ", ") }
     var searchTitle: String {
@@ -26,6 +28,7 @@ struct City: Codable, Identifiable, Equatable {
         case population = "p"
         case alt = "a"
         case geonameID = "i", russian = "r", region = "g"
+        case latitude = "lat", longitude = "lon"
     }
 
     init(name: String, country: String, timezone: String, population: Int = 0, alt: String? = nil) {
@@ -49,6 +52,8 @@ struct City: Codable, Identifiable, Equatable {
         geonameID = try c.decodeIfPresent(String.self, forKey: .geonameID)
         russian = try c.decodeIfPresent(String.self, forKey: .russian)
         region = try c.decodeIfPresent(String.self, forKey: .region)
+        latitude = try c.decodeIfPresent(Double.self, forKey: .latitude)
+        longitude = try c.decodeIfPresent(Double.self, forKey: .longitude)
     }
 
     static func == (lhs: City, rhs: City) -> Bool {
@@ -66,6 +71,8 @@ struct Clock: Codable, Identifiable, Equatable {
     var full: String      // editable display title
     var timezone: String
     var tray: Bool        // shown in the menu-bar title
+    var latitude: Double? = nil
+    var longitude: Double? = nil
 
     init(id: String = UUID().uuidString, name: String, full: String, timezone: String, tray: Bool) {
         self.id = id
@@ -75,7 +82,19 @@ struct Clock: Codable, Identifiable, Equatable {
         self.tray = tray
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, full, timezone, tray }
+    init(city: City) {
+        self.init(name: city.name, full: city.fullName, timezone: city.timezone, tray: false)
+        latitude = city.latitude
+        longitude = city.longitude
+    }
+
+    func isDay(at date: Date) -> Bool {
+        if let latitude, let longitude,
+           let day = Daylight.isDay(at: date, latitude: latitude, longitude: longitude) { return day }
+        return (4..<21).contains(TZTime.hour(in: timezone, at: date))
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, full, timezone, tray, latitude, longitude }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -88,6 +107,8 @@ struct Clock: Codable, Identifiable, Equatable {
         }
         if let flag = try? c.decode(Bool.self, forKey: .tray) { tray = flag }
         else { tray = try c.decode(Int.self, forKey: .tray) != 0 }
+        latitude = try c.decodeIfPresent(Double.self, forKey: .latitude)
+        longitude = try c.decodeIfPresent(Double.self, forKey: .longitude)
     }
 }
 
