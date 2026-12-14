@@ -259,3 +259,15 @@ renamedReload.rename(renamedReload.clocks[0].id, to: "   ")
 try expect(renamedReload.clocks[0].full == seattle.fullName, "original title survives restart")
 print("PASS clearing custom label restores original city after restart")
 
+NSApp.mainMenu = makeMainMenu()
+try expect(NSApp.mainMenu!.items[1].submenu!.items.contains { $0.action == NSSelectorFromString("paste:") && $0.keyEquivalent == "v" && $0.keyEquivalentModifierMask == .command }, "Edit menu is separate from application menu")
+let editorWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 60), styleMask: .borderless, backing: .buffered, defer: false)
+editorWindow.contentView = renameRow
+_ = renameItem.target?.perform(renameItem.action!, with: renameItem)
+let editor = renameField.currentEditor() as! NSTextView
+editor.selectAll(nil)
+editor.insertText("🏡", replacementRange: editor.selectedRange())
+_ = renameRow.control(renameField, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:)))
+try expect(renameStore.clocks[0].full == "🏡", "field editor accepts emoji insertion")
+print("PASS standard editing menu and field-editor emoji insertion")
+

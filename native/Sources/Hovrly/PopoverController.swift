@@ -617,6 +617,8 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
 
     func controlTextDidEndEditing(_ obj: Notification) {
         guard obj.object as? NSTextField === nameField else { return }
+        // Character Viewer may temporarily take activation while it inserts text.
+        if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.CharacterPaletteIM" { return }
         endRename(commit: true)
     }
 
