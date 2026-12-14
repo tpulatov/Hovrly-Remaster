@@ -24,6 +24,9 @@ final class PopoverController: NSViewController, NSTextFieldDelegate {
     private var sliderView: TimeSliderView!
     private var settingsColumn: SettingsColumn!
     private var observation: AnyCancellable?
+    var isEditingLabel: Bool {
+        listStack.arrangedSubviews.contains { ($0 as? ClockRowView)?.isRenaming == true }
+    }
 
     init(store: ClockStore, catalog: CityCatalog = .shared) {
         self.store = store
@@ -408,6 +411,7 @@ private final class ClockNameField: NSTextField {
 }
 
 final class ClockRowView: NSView, NSTextFieldDelegate {
+    var isRenaming: Bool { nameField.isEditable }
     private let store: ClockStore
     let clockID: String
     private var clock: Clock
@@ -617,8 +621,9 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
 
     func controlTextDidEndEditing(_ obj: Notification) {
         guard obj.object as? NSTextField === nameField else { return }
-        // Character Viewer may temporarily take activation while it inserts text.
-        if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.CharacterPaletteIM" { return }
+        // An auxiliary input window may take key status without becoming the
+        // frontmost application. Keep the field editable for its text insertion.
+        guard window?.isKeyWindow == true else { return }
         endRename(commit: true)
     }
 

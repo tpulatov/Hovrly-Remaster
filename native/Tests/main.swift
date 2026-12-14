@@ -265,6 +265,8 @@ let editorWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 
 editorWindow.contentView = renameRow
 _ = renameItem.target?.perform(renameItem.action!, with: renameItem)
 let editor = renameField.currentEditor() as! NSTextView
+renameRow.controlTextDidEndEditing(Notification(name: NSControl.textDidEndEditingNotification, object: renameField))
+try expect(renameRow.isRenaming, "auxiliary window focus loss does not finish rename")
 editor.selectAll(nil)
 editor.insertText("🏡", replacementRange: editor.selectedRange())
 _ = renameRow.control(renameField, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:)))

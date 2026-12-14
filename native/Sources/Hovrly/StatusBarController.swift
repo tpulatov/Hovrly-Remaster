@@ -134,6 +134,7 @@ final class StatusBarController: NSObject {
         // Close on click outside (but not on the status item itself — that toggles).
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self else { return }
+            if self.popoverVC?.isEditingLabel == true { return }
             if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.CharacterPaletteIM" { return }
             // A global event has no reliable local window. Ignore our status button's
             // screen rectangle so its mouse-up action performs the toggle exactly once.
@@ -153,6 +154,7 @@ final class StatusBarController: NSObject {
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil, queue: .main
         ) { [weak self] notification in
+            if self?.popoverVC?.isEditingLabel == true { return }
             if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
                app.bundleIdentifier != "com.apple.CharacterPaletteIM" {
