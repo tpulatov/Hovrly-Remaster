@@ -97,7 +97,7 @@ final class StatusBarController: NSObject {
 
             let p = PopoverPanel(
                 contentRect: .zero,
-                styleMask: [.borderless],
+                styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
                 defer: false
             )
@@ -111,7 +111,6 @@ final class StatusBarController: NSObject {
         }
 
         reposition()
-        NSApp.activate(ignoringOtherApps: true)
         panel?.orderFrontRegardless()
         panel?.makeKey()
 
