@@ -1,0 +1,195 @@
+import AppKit
+import Combine
+
+func expect(_ condition: @autoclosure () throws -> Bool, _ message: String = #function) throws {
+    guard try condition() else { throw NSError(domain: message, code: 1) }
+}
+
+func descendants<T: NSView>(_ view: NSView, of type: T.Type) -> [T] {
+    (view as? T).map { [$0] } ?? view.subviews.flatMap { descendants($0, of: type) }
+}
+
+let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hovrly-tests-\(UUID())")
+try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: dir) }
+let legacy = dir.appendingPathComponent("legacy.json")
+let original = Data(#"{"clocks":[{"name":"Berlin","full":"Berlin, DE","timezone":"Europe/Berlin","tray":1}],"date":"on"}"#.utf8)
+try original.write(to: legacy)
+let destination = dir.appendingPathComponent("native")
+let store = ClockStore(directory: destination, legacyURL: legacy)
+try expect(store.error == nil, "import")
+let id = store.clocks[0].id
+store.rename(id, to: "Home")
+store.toggle(id)
+let restored = ClockStore(directory: destination, legacyURL: legacy)
+try expect(restored.clocks[0].id == id && restored.clocks[0].name == "Home", "identity persists")
+try expect(!restored.clocks[0].tray && restored.dateFormat == .compact, "preferences persist")
+try expect(try Data(contentsOf: legacy) == original, "Electron file unchanged")
+try expect(try Data(contentsOf: destination.appendingPathComponent("import-backup.json")) == original, "backup")
+print("PASS import, backup, persistent identity, isolated settings")
+
+var signals = 0
+let observation = store.changeSignal.sink { _ in signals += 1 }
+store.clocks = (0..<2).map { _ in Clock(name: "Home", full: "Home", timezone: "UTC", tray: false) }
+let first = store.clocks[0].id
+store.toggle(first)
+store.rename(first, to: "Office")
+try expect(store.clocks[0].tray && !store.clocks[1].tray, "independent toggles")
+try expect(store.clocks[0].id == first && store.clocks[1].full == "Home", "independent rename")
+store.clocks.removeAll { $0.id == first }
+try expect(store.clocks.count == 1 && signals == 4, "one signal per mutation")
+print("PASS duplicate names and change signals")
+
+let corrupt = dir.appendingPathComponent("corrupt")
+try FileManager.default.createDirectory(at: corrupt, withIntermediateDirectories: true)
+let broken = Data("broken json".utf8)
+let url = corrupt.appendingPathComponent("settings.json")
+try broken.write(to: url)
+let invalid = ClockStore(directory: corrupt)
+invalid.compact.toggle()
+try expect(invalid.error != nil && (try Data(contentsOf: url)) == broken, "corrupt file preserved")
+print("PASS unreadable settings protected")
+
+for invalidJSON in [
+    #"{"clocks":[{"id":"same","name":"A","full":"A","timezone":"UTC","tray":true},{"id":"same","name":"B","full":"B","timezone":"UTC","tray":false}]}"#,
+    #"{"clocks":[{"name":"A","full":"A","timezone":"Invalid/Zone","tray":true}]}"#
+] {
+    let data = Data(invalidJSON.utf8)
+    try data.write(to: url)
+    let invalid = ClockStore(directory: corrupt)
+    try expect(invalid.error != nil && (try Data(contentsOf: url)) == data, "invalid clock data protected")
+}
+print("PASS duplicate IDs and invalid timezones rejected without overwriting")
+
+var calendar = Calendar(identifier: .gregorian)
+calendar.timeZone = TimeZone(identifier: "America/New_York")!
+for (month, day) in [(3, 8), (11, 1)] {
+    let date = calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+    for minutes in [0, 90, 720, 1439] {
+        let preview = TZTime.preview(minutes: Double(minutes), on: date, calendar: calendar)
+        try expect(calendar.component(.hour, from: preview) == minutes / 60, "DST hour")
+        try expect(calendar.component(.minute, from: preview) == minutes % 60, "DST minute")
+        try expect(calendar.isDate(preview, inSameDayAs: date), "same day")
+    }
+    let gap = TZTime.preview(minutes: 150, on: date, calendar: calendar)
+    try expect(calendar.component(.hour, from: gap) == (month == 3 ? 3 : 2), "missing hour advances")
+}
+let noon = calendar.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 12))!
+try expect(TZTime.time(in: "America/New_York", at: noon, twentyFourHour: true) == "12:00", "24h")
+try expect(!TZTime.time(in: "America/New_York", at: noon, twentyFourHour: false).isEmpty, "12h")
+try expect(TZTime.dateString(format: .timeOnly).isEmpty, "hidden date")
+print("PASS DST, midnight, 12/24-hour time")
+
+_ = NSApplication.shared
+let controller = PopoverController(store: store)
+let root = controller.view
+let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 500), styleMask: .borderless, backing: .buffered, defer: false)
+window.contentView = root // Never order this test window on screen.
+func settle() {
+    RunLoop.main.run(until: Date().addingTimeInterval(0.03))
+    window.setContentSize(root.fittingSize)
+    root.layoutSubtreeIfNeeded()
+}
+settle()
+let row = descendants(root, of: ClockRowView.self)[0]
+for use24 in [true, false] {
+    store.twentyFourHour = use24
+    settle()
+    try expect(descendants(root, of: ClockRowView.self)[0] === row, "row reused")
+    let capsule = descendants(row, of: CapsuleView.self)[0]
+    let badge = descendants(row, of: TimeBadgeView.self)[0]
+    try expect(row.bounds.contains(capsule.frame), "highlight inside row")
+    try expect(abs(badge.frame.minX - 6) < 0.1, "badge inset")
+    try expect(abs(capsule.bounds.height - 32) < 0.1, "stadium height")
+}
+let field = descendants(row, of: NSTextField.self).first { $0.delegate === row }!
+field.isEditable = true
+field.stringValue = "Unfinished edit"
+store.toggle(store.clocks[0].id)
+settle()
+try expect(field.stringValue == "Unfinished edit", "edit survives refresh")
+field.isEditable = false
+store.clocks.removeAll()
+settle()
+try expect(descendants(root, of: ClockRowView.self).isEmpty, "deleted row detached")
+print("PASS AppKit row reuse, edit preservation, deletion, stadium geometry")
+
+store.clocks = (0..<40).map { Clock(name: "City \($0)", full: "City \($0)", timezone: "UTC", tray: false) }
+settle()
+controller.fit(maxHeight: 600)
+settle()
+try expect(root.fittingSize.height <= 600.1, "panel height bounded")
+let scroll = descendants(root, of: NSScrollView.self)[0]
+try expect(scroll.documentView!.fittingSize.height > scroll.contentSize.height, "long list scrolls")
+let slider = descendants(root, of: TimeSliderView.self)[0]
+try expect(abs(slider.currentDate.timeIntervalSinceNow) < 1, "live slider uses actual instant")
+for format in DateFormat.allCases {
+    store.dateFormat = format
+    try expect(ClockStore(directory: destination).dateFormat == format, "date format persists")
+}
+print("PASS bounded long list, live slider, all five date formats")
+
+let settings = descendants(root, of: SettingsColumn.self)[0]
+let settingRows = descendants(settings, of: SettingRowView.self)
+let dateRow = descendants(settings, of: DateFormatRowView.self)[0]
+let dateTitle = descendants(dateRow, of: NSTextField.self)[0]
+let quitRow = descendants(settings, of: QuitRowView.self)[0]
+let quitTitle = descendants(quitRow, of: NSTextField.self)[0]
+let titleX = root.convert(dateTitle.bounds, from: dateTitle).minX
+for setting in settingRows {
+    let title = descendants(setting, of: NSTextField.self)[0]
+    try expect(abs(root.convert(title.bounds, from: title).minX - titleX) < 0.1, "settings title alignment")
+}
+try expect(abs(root.convert(quitTitle.bounds, from: quitTitle).minX - titleX) < 0.1, "quit alignment")
+let segments = descendants(dateRow, of: NSSegmentedControl.self)[0]
+let segmentFrame = root.convert(segments.bounds, from: segments)
+try expect(abs(segmentFrame.minX - 16) < 0.1 && abs(root.bounds.maxX - segmentFrame.maxX - 16) < 0.1, "symmetric date control insets")
+try expect(segments.segmentDistribution == .fillEqually, "equal date segments")
+let currentLabel = descendants(slider, of: NSTextField.self)[0]
+let labelRect = currentLabel.alignmentRect(forFrame: currentLabel.frame)
+try expect(labelRect.minX >= 15.9 && labelRect.maxX <= slider.bounds.width - 15.9, "slider label stays inside track")
+print("PASS settings grid, symmetric equal segments, slider label constraints")
+
+try expect(abs(slider.trackRect.minY - slider.thumbRect.minY - (slider.thumbRect.maxY - slider.trackRect.maxY)) < 0.01, "symmetric slider thumb")
+try expect(quitTitle.textColor == .labelColor, "Quit normal color")
+try expect(dateTitle.textColor == .secondaryLabelColor, "date heading secondary color")
+try expect(descendants(quitRow, of: NSImageView.self).first?.image != nil, "Quit icon")
+print("PASS centered thumb, Quit icon and label colors")
+
+let catalogURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Sources/Hovrly/Resources/Cities.json")
+let catalog = CityCatalog(urls: [catalogURL])
+try expect(catalog.cities.count >= 4100, "catalog loaded")
+for (query, name) in [("Сиэтл", "Seattle"), ("Мюнхен", "Munich"), ("Москва", "Moscow"), ("Париж", "Paris"), ("Нью-Йорк", "New York City"), ("MUNICH", "Munich"), ("São Paulo", "Sao Paulo")] {
+    try expect(catalog.search(query).first?.name == name, "city alias: \(query)")
+}
+try expect(catalog.search("London", limit: 20).count > 1, "multiple results")
+try expect(catalog.search("London CA").first?.country == "CA", "country disambiguation")
+try expect(catalog.search("  ").isEmpty && catalog.search("London", limit: 0).isEmpty, "empty query")
+try expect(CityCatalog(urls: []).cities.isEmpty, "missing catalog safe")
+try expect(Set(catalog.cities.map(\.id)).count == catalog.cities.count, "unique GeoNames IDs")
+let searchController = PopoverController(store: store, catalog: catalog)
+let searchRoot = searchController.view
+let search = descendants(searchRoot, of: NSTextField.self).first { $0.delegate === searchController }!
+search.stringValue = "London"
+searchController.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: search))
+let choices = descendants(searchRoot, of: NSButton.self).filter { $0.action == NSSelectorFromString("selectMatch:") }
+try expect(choices.count > 1 && choices.count <= 8, "search choices rendered")
+let before = store.clocks.count
+let chosenTitle = catalog.search("London")[1].fullName
+// Invoke app actions directly; no synthetic keyboard or mouse events.
+_ = searchController.control(search, textView: NSTextView(), doCommandBy: #selector(NSResponder.moveDown(_:)))
+_ = searchController.control(search, textView: NSTextView(), doCommandBy: #selector(NSResponder.insertNewline(_:)))
+try expect(store.clocks.count == before + 1 && store.clocks.last?.full == chosenTitle, "selected result added")
+try expect(search.stringValue.isEmpty, "search cleared after adding")
+search.stringValue = "Сиэтл"
+searchController.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: search))
+let choice = descendants(searchRoot, of: NSButton.self).first { $0.action == NSSelectorFromString("selectMatch:") }!
+_ = choice.target?.perform(choice.action!, with: choice)
+try expect(store.clocks.last?.timezone == "America/Los_Angeles", "click adds selected city")
+let count = store.clocks.count
+search.stringValue = "Berlin"
+searchController.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: search))
+_ = searchController.control(search, textView: NSTextView(), doCommandBy: #selector(NSResponder.cancelOperation(_:)))
+try expect(search.stringValue.isEmpty && store.clocks.count == count, "escape cancels without adding")
+print("PASS Russian/English aliases, diacritics, disambiguation, multiple results and selection")
+

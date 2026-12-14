@@ -1,3 +1,20 @@
+# Hovrly-Remaster
+
+Native Swift/AppKit remaster of Hovrly for macOS 13+, without third-party dependencies.
+The native source, build instructions and regression checks are in **[native/](native/README.md)**.
+The original Electron application remains in `app/`.
+
+```sh
+cd native
+bash test.sh
+./make_app.sh
+```
+
+The native app imports Electron settings once without changing the original file.
+Build artifacts are ad-hoc signed for local use, not Apple-notarized.
+
+## Original Hovrly
+
 <a href="https://hovrly.com" target="_blank"><img src="https://ph-files.imgix.net/dc588ff9-9d1b-499f-82f0-4827e3da6c29.png?auto=format&auto=compress&codec=mozjpeg&cs=strip&fit=max&dpr=1" width="100%"/></a>
 
 <a href="https://www.producthunt.com/posts/hovrly?utm_source=badge-featured&utm_medium=badge&utm_souce=badge-hovrly" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=348932&theme=light" alt="Hovrly - A&#0032;tiny&#0032;time&#0032;zone&#0032;clocks&#0032;for&#0032;distributed&#0032;teams | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" /></a>
