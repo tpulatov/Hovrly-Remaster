@@ -1,0 +1,144 @@
+import Foundation
+import Combine
+import ServiceManagement
+
+enum TZTime {
+    // UI and timer access stay on the main thread. Reuse one formatter, not one per row.
+    private static let formatter = DateFormatter()
+
+    static func time(in tz: String, at date: Date = .now, twentyFourHour: Bool) -> String {
+        let f = formatter
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: tz)
+        f.dateFormat = twentyFourHour ? "HH:mm" : "h:mm a"
+        return f.string(from: date)
+    }
+
+    static func dateString(format: DateFormat, at date: Date = .now) -> String {
+        guard format != .timeOnly else { return "" }
+        let f = formatter
+        f.locale = .current
+        f.timeZone = .current
+        f.setLocalizedDateFormatFromTemplate(["EEEEyyyyMMdd", "EEEMMMdd", "EEEEEEMMdd", "MMdd"][format.rawValue])
+        return f.string(from: date)
+    }
+
+    static func isMorning(hour: Int) -> Bool { (4..<21).contains(hour) }
+
+    static func hour(in tz: String, at date: Date = .now) -> Int {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: tz) ?? .current
+        return c.component(.hour, from: date)
+    }
+
+    static func preview(minutes: Double, on date: Date = .now, calendar: Calendar = .current) -> Date {
+        let m = min(1439, max(0, Int(minutes)))
+        return calendar.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: date,
+                             matchingPolicy: .nextTime, repeatedTimePolicy: .first) ?? date
+    }
+}
+
+enum DateFormat: Int, CaseIterable { case full, short, compact, dateOnly, timeOnly }
+
+enum L10n {
+    static let ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
+    static let addCity = ru ? "Добавить город…" : "Add a city…"
+    static let notFound = ru ? "Не найдено" : "Not found"
+    static let h24 = ru ? "24-часовой формат" : "24-hour time"
+    static let compact = ru ? "Короткие названия городов" : "Compact city names"
+    static let autoStart = ru ? "Запуск при входе" : "Launch at login"
+    static let quit = ru ? "Выйти" : "Quit Hovrly"
+    static let about = ru ? "О Hovrly" : "About Hovrly"
+    static let dateFormat = ru ? "Формат дня и даты" : "Day & Date Format"
+    static func segmentName(_ f: DateFormat) -> String {
+        (ru ? ["Полный", "Кратко", "Компакт", "Дата", "Время"]
+            : ["Full", "Short", "Compact", "Date", "Time"])[f.rawValue]
+    }
+}
+
+/// The native app owns its file; Electron data is imported once, never modified.
+final class ClockStore {
+    enum Change { case clocks, format, login }
+    static let shared = ClockStore()
+    let changeSignal = PassthroughSubject<Change, Never>()
+    private let url: URL
+    private var writable = true
+    private(set) var error: String?
+
+    var clocks: [Clock] = ClockSettings.defaultClocks { didSet { save(.clocks) } }
+    var twentyFourHour = true { didSet { save(.format) } }
+    var compact = false { didSet { save(.format) } }
+    var dateFormat: DateFormat = .compact { didSet { save(.format) } }
+    var autoStart: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            do {
+                if newValue { try SMAppService.mainApp.register() }
+                else { try SMAppService.mainApp.unregister() }
+                error = nil
+            } catch { self.error = error.localizedDescription }
+            changeSignal.send(.login)
+        }
+    }
+
+    init(directory: URL? = nil, legacyURL: URL? = nil) {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = directory ?? support.appendingPathComponent("HovrlySwift")
+        url = dir.appendingPathComponent("settings.json")
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let exists = FileManager.default.fileExists(atPath: url.path)
+            let source = exists ? url : (legacyURL ?? (directory == nil ? support.appendingPathComponent("Hovrly/settings.json") : nil))
+            if let source, FileManager.default.fileExists(atPath: source.path) {
+                let data = try Data(contentsOf: source)
+                let s = try JSONDecoder().decode(Settings.self, from: data)
+                clocks = s.clocks
+                twentyFourHour = s.twentyfourhour != "off"
+                compact = s.compact == "on"
+                dateFormat = s.dateformat.flatMap(DateFormat.init(rawValue:)) ?? (s.date == "off" ? .timeOnly : .compact)
+                guard Set(clocks.map(\.id)).count == clocks.count else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                if !exists { try data.write(to: dir.appendingPathComponent("import-backup.json"), options: .atomic) }
+            }
+        } catch {
+            self.error = error.localizedDescription
+            writable = false // Never overwrite unreadable user data with defaults.
+        }
+        save(.clocks) // Persist generated IDs before the next launch.
+    }
+
+    func toggle(_ id: String) {
+        guard let i = clocks.firstIndex(where: { $0.id == id }) else { return }
+        clocks[i].tray.toggle()
+    }
+
+    func rename(_ id: String, to title: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, let i = clocks.firstIndex(where: { $0.id == id }) else { return }
+        var updated = clocks
+        updated[i].full = title
+        updated[i].name = title.components(separatedBy: ",")[0]
+        clocks = updated
+    }
+
+    private func save(_ change: Change) {
+        if writable {
+            do {
+                let s = Settings(clocks: clocks, twentyfourhour: twentyFourHour ? "on" : "off",
+                                 compact: compact ? "on" : "off", date: dateFormat == .timeOnly ? "off" : "on", dateformat: dateFormat.rawValue)
+                try JSONEncoder().encode(s).write(to: url, options: .atomic)
+                error = nil
+            } catch { self.error = error.localizedDescription }
+        }
+        changeSignal.send(change)
+    }
+}
+
+private struct Settings: Codable {
+    var clocks: [Clock]
+    var twentyfourhour: String?
+    var compact: String?
+    var date: String?
+    var dateformat: Int?
+}
