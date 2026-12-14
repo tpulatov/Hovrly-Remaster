@@ -142,8 +142,11 @@ for setting in settingRows {
 }
 try expect(abs(root.convert(quitTitle.bounds, from: quitTitle).minX - titleX) < 0.1, "quit alignment")
 let segments = descendants(dateRow, of: NSSegmentedControl.self)[0]
-let segmentFrame = root.convert(segments.bounds, from: segments)
-try expect(abs(segmentFrame.minX - 16) < 0.1 && abs(root.bounds.maxX - segmentFrame.maxX - 16) < 0.1, "symmetric date control insets")
+// AppKit's control frame includes OS-dependent visual outsets. Constraints
+// position its alignment rectangle, not the external drawing frame.
+let segmentFrame = root.convert(segments.alignmentRect(forFrame: segments.frame), from: segments.superview)
+try expect(abs(segmentFrame.minX - 16) < 0.1 && abs(root.bounds.maxX - segmentFrame.maxX - 16) < 0.1,
+           "symmetric date control insets: alignment=\(segmentFrame), root=\(root.bounds)")
 try expect(segments.segmentDistribution == .fillEqually, "equal date segments")
 let currentLabel = descendants(slider, of: NSTextField.self)[0]
 let labelRect = currentLabel.alignmentRect(forFrame: currentLabel.frame)
