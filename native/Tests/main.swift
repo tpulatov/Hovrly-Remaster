@@ -273,3 +273,9 @@ _ = renameRow.control(renameField, textView: editor, doCommandBy: #selector(NSRe
 try expect(renameStore.clocks[0].full == "🏡", "field editor accepts emoji insertion")
 print("PASS standard editing menu and field-editor emoji insertion")
 
+_ = renameItem.target?.perform(renameItem.action!, with: renameItem)
+renameField.stringValue = "Saved on close"
+renameRow.finishEditing()
+try expect(!renameRow.isRenaming && renameStore.clocks[0].full == "Saved on close", "closing panel commits and ends rename")
+print("PASS panel-close editing cleanup")
+

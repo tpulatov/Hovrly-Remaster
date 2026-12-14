@@ -28,6 +28,13 @@ final class PopoverController: NSViewController, NSTextFieldDelegate {
         listStack.arrangedSubviews.contains { ($0 as? ClockRowView)?.isRenaming == true }
     }
 
+    func finishEditing() {
+        for case let row as ClockRowView in listStack.arrangedSubviews {
+            row.finishEditing()
+        }
+        view.window?.makeFirstResponder(nil)
+    }
+
     init(store: ClockStore, catalog: CityCatalog = .shared) {
         self.store = store
         self.catalog = catalog
@@ -594,6 +601,8 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
     }
 
     // MARK: Inline rename
+
+    func finishEditing() { endRename(commit: true) }
 
     @objc private func beginRename() {
         guard !nameField.isEditable else { return }

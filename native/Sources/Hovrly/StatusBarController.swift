@@ -164,6 +164,7 @@ final class StatusBarController: NSObject {
     }
 
     private func closePopover() {
+        popoverVC?.finishEditing()
         panel?.orderOut(nil)
         if let m = outsideClickMonitor { NSEvent.removeMonitor(m); outsideClickMonitor = nil }
         if let m = escMonitor { NSEvent.removeMonitor(m); escMonitor = nil }
