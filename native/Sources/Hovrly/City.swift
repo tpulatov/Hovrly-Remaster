@@ -82,10 +82,13 @@ struct Clock: Codable, Identifiable, Equatable {
         self.tray = tray
     }
 
+    var originalTitle: String? = nil
+
     init(city: City) {
         self.init(name: city.name, full: city.fullName, timezone: city.timezone, tray: false)
         latitude = city.latitude
         longitude = city.longitude
+        originalTitle = city.fullName
     }
 
     func isDay(at date: Date) -> Bool {
@@ -94,7 +97,7 @@ struct Clock: Codable, Identifiable, Equatable {
         return (4..<21).contains(TZTime.hour(in: timezone, at: date))
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, full, timezone, tray, latitude, longitude }
+    enum CodingKeys: String, CodingKey { case id, name, full, timezone, tray, latitude, longitude, originalTitle }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -109,6 +112,7 @@ struct Clock: Codable, Identifiable, Equatable {
         else { tray = try c.decode(Int.self, forKey: .tray) != 0 }
         latitude = try c.decodeIfPresent(Double.self, forKey: .latitude)
         longitude = try c.decodeIfPresent(Double.self, forKey: .longitude)
+        originalTitle = try c.decodeIfPresent(String.self, forKey: .originalTitle)
     }
 }
 

@@ -251,3 +251,11 @@ _ = renameRow.control(renameField, textView: NSTextView(), doCommandBy: #selecto
 try expect(renameStore.clocks[0].name == "🏡 Дом, любимый дом", "cancel preserves title")
 print("PASS rename editor action, arbitrary text, comma, emoji, coordinates and cancel")
 
+renameStore.rename(renameStore.clocks[0].id, to: "")
+try expect(renameStore.clocks[0].full == seattle.fullName, "empty label restores original city")
+renameStore.rename(renameStore.clocks[0].id, to: "Office")
+let renamedReload = ClockStore(directory: dir.appendingPathComponent("rename-ui"), catalog: catalog)
+renamedReload.rename(renamedReload.clocks[0].id, to: "   ")
+try expect(renamedReload.clocks[0].full == seattle.fullName, "original title survives restart")
+print("PASS clearing custom label restores original city after restart")
+

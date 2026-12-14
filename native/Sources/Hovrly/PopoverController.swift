@@ -593,6 +593,7 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
 
     @objc private func beginRename() {
         guard !nameField.isEditable else { return }
+        NSApp.activate(ignoringOtherApps: true)
         nameField.isEditable = true
         nameField.isBordered = true
         nameField.drawsBackground = true

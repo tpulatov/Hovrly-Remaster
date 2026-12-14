@@ -103,10 +103,13 @@ final class ClockStore {
             self.error = error.localizedDescription
             writable = false // Never overwrite unreadable user data with defaults.
         }
-        for i in clocks.indices where clocks[i].latitude == nil || clocks[i].longitude == nil {
+        for i in clocks.indices {
             if let city = catalog.location(for: clocks[i]) {
-                clocks[i].latitude = city.latitude
-                clocks[i].longitude = city.longitude
+                if clocks[i].latitude == nil || clocks[i].longitude == nil {
+                    clocks[i].latitude = city.latitude
+                    clocks[i].longitude = city.longitude
+                }
+                if clocks[i].originalTitle == nil { clocks[i].originalTitle = city.fullName }
             }
         }
         save(.clocks) // Persist generated IDs and recovered coordinates.
@@ -118,11 +121,12 @@ final class ClockStore {
     }
 
     func rename(_ id: String, to title: String) {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, let i = clocks.firstIndex(where: { $0.id == id }) else { return }
+        guard let i = clocks.firstIndex(where: { $0.id == id }) else { return }
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
         var updated = clocks
-        updated[i].full = title
-        updated[i].name = title
+        if updated[i].originalTitle == nil { updated[i].originalTitle = updated[i].full }
+        updated[i].full = text.isEmpty ? updated[i].originalTitle! : text
+        updated[i].name = text.isEmpty ? updated[i].full.components(separatedBy: ",")[0] : text
         clocks = updated
     }
 
