@@ -58,7 +58,7 @@ needed to build and use your own local copy.
 - Menu-bar title: only clocks with the eye icon enabled; fallback clock icon if no text remains
 - Popover: up to eight offline search results, English/Russian aliases and diacritic-insensitive matching
 - Choose a city with ↑/↓ then Enter, or click a result; country/region distinguishes namesakes
-- Inline rename: double-click a city name; Enter commits, Esc reverts
+- Arbitrary display labels (including emoji): double-click a city name or right-click → Rename; Enter commits, Esc reverts; coordinates are preserved
 - Drag rows to reorder
 - Scrollable clock list; panel follows the status item and fits the screen
 - Time slider: scrub to see any city's time at any minute of the day

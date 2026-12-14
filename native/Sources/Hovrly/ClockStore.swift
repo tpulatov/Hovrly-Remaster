@@ -122,7 +122,7 @@ final class ClockStore {
         guard !title.isEmpty, let i = clocks.firstIndex(where: { $0.id == id }) else { return }
         var updated = clocks
         updated[i].full = title
-        updated[i].name = title.components(separatedBy: ",")[0]
+        updated[i].name = title
         clocks = updated
     }
 

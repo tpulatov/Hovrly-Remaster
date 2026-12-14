@@ -231,3 +231,23 @@ try expect(persisted.clocks[0].latitude == migrated.clocks[0].latitude && persis
 try expect(try Data(contentsOf: legacy) == original, "solar migration preserves Electron data")
 print("PASS solar horizon, polar seasons, selected instant, coordinates and safe migration")
 
+let renameStore = ClockStore(directory: dir.appendingPathComponent("rename-ui"), catalog: catalog)
+renameStore.clocks = [Clock(city: seattle)]
+let renameRow = ClockRowView(store: renameStore, clock: renameStore.clocks[0])
+renameRow.frame = NSRect(x: 0, y: 0, width: 260, height: 32)
+renameRow.layoutSubtreeIfNeeded()
+let renameField = descendants(renameRow, of: NSTextField.self).first { $0.delegate === renameRow }!
+try expect(renameField.frame.width > 50, "rename target has usable width")
+let renameItem = renameField.menu!.items[0]
+_ = renameItem.target?.perform(renameItem.action!, with: renameItem)
+try expect(renameField.isEditable, "rename action opens editor")
+renameField.stringValue = "🏡 Дом, любимый дом"
+_ = renameRow.control(renameField, textView: NSTextView(), doCommandBy: #selector(NSResponder.insertNewline(_:)))
+try expect(renameStore.clocks[0].name == "🏡 Дом, любимый дом" && renameStore.clocks[0].full == "🏡 Дом, любимый дом", "arbitrary title preserved including comma")
+try expect(renameStore.clocks[0].latitude == seattle.latitude, "rename keeps coordinates")
+_ = renameItem.target?.perform(renameItem.action!, with: renameItem)
+renameField.stringValue = "Cancelled"
+_ = renameRow.control(renameField, textView: NSTextView(), doCommandBy: #selector(NSResponder.cancelOperation(_:)))
+try expect(renameStore.clocks[0].name == "🏡 Дом, любимый дом", "cancel preserves title")
+print("PASS rename editor action, arbitrary text, comma, emoji, coordinates and cancel")
+

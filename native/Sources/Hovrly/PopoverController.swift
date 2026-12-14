@@ -393,13 +393,27 @@ final class CapsuleView: NSView {
     }
 }
 
+private final class ClockNameField: NSTextField {
+    var onRename: (() -> Void)?
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard !isEditable else { return super.hitTest(point) }
+        return frame.contains(point) ? self : nil
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if !isEditable, event.clickCount == 2 { onRename?() }
+        else if isEditable { super.mouseDown(with: event) }
+    }
+}
+
 final class ClockRowView: NSView, NSTextFieldDelegate {
     private let store: ClockStore
     let clockID: String
     private var clock: Clock
 
     private let badge = TimeBadgeView()
-    private let nameField = NSTextField(string: "")
+    private let nameField = ClockNameField(string: "")
     private let eyeButton = NSButton()
     private let delButton = NSButton()
     private var tracking: NSTrackingArea?
@@ -427,9 +441,13 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
         nameField.delegate = self
         nameField.translatesAutoresizingMaskIntoConstraints = false
 
-        let renameClick = NSClickGestureRecognizer(target: self, action: #selector(beginRename))
-        renameClick.numberOfClicksRequired = 2
-        nameField.addGestureRecognizer(renameClick)
+        nameField.onRename = { [weak self] in self?.beginRename() }
+        nameField.toolTip = L10n.ru ? "Двойной клик — изменить подпись" : "Double-click to rename"
+        let menu = NSMenu()
+        let rename = NSMenuItem(title: L10n.ru ? "Изменить подпись…" : "Rename…", action: #selector(beginRename), keyEquivalent: "")
+        rename.target = self
+        menu.addItem(rename)
+        nameField.menu = menu
 
         configureButton(eyeButton, symbol: clock.tray ? "eye" : "eye.slash", action: #selector(toggleTray))
         configureButton(delButton, symbol: "xmark", action: #selector(removeClock))
@@ -452,7 +470,7 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
 
             nameField.leadingAnchor.constraint(equalTo: badge.trailingAnchor, constant: 6),
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            nameField.trailingAnchor.constraint(lessThanOrEqualTo: delButton.leadingAnchor, constant: -6),
+            nameField.trailingAnchor.constraint(equalTo: delButton.leadingAnchor, constant: -6),
 
             delButton.trailingAnchor.constraint(equalTo: eyeButton.leadingAnchor, constant: -4),
             delButton.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -577,6 +595,7 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
         guard !nameField.isEditable else { return }
         nameField.isEditable = true
         nameField.isBordered = true
+        nameField.drawsBackground = true
         nameField.backgroundColor = .textBackgroundColor
         nameField.focusRingType = .none
         nameField.stringValue = clock.full
@@ -589,6 +608,7 @@ final class ClockRowView: NSView, NSTextFieldDelegate {
         nameField.isEditable = false
         if commit { store.rename(clockID, to: trimmed) }
         nameField.isBordered = false
+        nameField.drawsBackground = false
         nameField.backgroundColor = nil
         nameField.stringValue = store.clocks.first(where: { $0.id == clockID })?.full ?? clock.full
         window?.makeFirstResponder(nil)
