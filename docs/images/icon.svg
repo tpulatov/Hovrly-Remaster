@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Howrly-Remaster</title>
+  <desc id="desc">A midnight-blue clock with a golden sun and a lavender moon, for different time zones.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42405f"/><stop offset="1" stop-color="#19192e"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f3ff"/><stop offset="1" stop-color="#9995bd"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffdc73"/><stop offset="1" stop-color="#f9b92d"/></linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#tile)"/>
+  <rect x="65.5" y="65.5" width="893" height="893" rx="207" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="3"/>
+  <circle cx="512" cy="512" r="288" fill="#222238" stroke="url(#rim)" stroke-width="28"/>
+  <g stroke="#b9b5cf" stroke-width="16" stroke-linecap="round">
+    <path d="M512 270v24 M754 512h-24 M512 754v-24 M270 512h24"/>
+  </g>
+  <path d="M512 358v154l116 74" fill="none" stroke="#f5f3ff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="512" r="24" fill="url(#gold)"/>
+  <circle cx="748" cy="276" r="88" fill="#2c2b43"/>
+  <circle cx="748" cy="276" r="56" fill="url(#gold)"/>
+  <g stroke="#ffce56" stroke-width="10" stroke-linecap="round">
+    <path d="M748 198v-10 M748 354v10 M670 276h-10 M826 276h10 M693 221l-7-7 M803 331l7 7 M693 331l-7 7 M803 221l7-7"/>
+  </g>
+  <circle cx="276" cy="748" r="85" fill="#2c2b43"/>
+  <path d="M281 687a63 63 0 1 0 56 93 65 65 0 0 1-56-93Z" fill="#c5c0ff"/>
+</svg>

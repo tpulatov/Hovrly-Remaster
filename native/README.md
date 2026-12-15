@@ -44,7 +44,7 @@ such as `v1.0`, checks it against `VERSION`, and publishes a stable release.
 Both attach the app ZIP, DMG and SHA-256 checksums. See [CHANGELOG](../CHANGELOG.md)
 for English/Russian release notes. Stable tags must be created explicitly.
 
-The bundle includes the original Hovrly icon and an ad-hoc signature for local use.
+The bundle includes an ad-hoc signature for local use.
 This is not an Apple Developer ID signature or notarization: a downloaded copy may
 trigger Gatekeeper. Public distribution without that warning requires Developer ID
 signing and Apple notarization (paid Apple Developer Program). No certificate is
