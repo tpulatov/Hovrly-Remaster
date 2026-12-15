@@ -34,6 +34,10 @@ final class PopoverController: NSViewController, NSTextFieldDelegate {
         }
         view.window?.endEditing(for: nil)
         view.window?.makeFirstResponder(view.window)
+        searchField.stringValue = ""
+        matches = []
+        selectedMatch = 0
+        showMatches()
     }
 
     init(store: ClockStore, catalog: CityCatalog = .shared) {
@@ -660,6 +664,8 @@ final class TimeSliderView: NSView {
 
     private let store: ClockStore
     private let nowLabel = NSTextField(labelWithString: "")
+    private let startLabel = NSTextField(labelWithString: "")
+    private let endLabel = NSTextField(labelWithString: "")
     private var labelLeading: NSLayoutConstraint!
     private var dragMinutes: Double?
     private var lastLiveMinute = -1
@@ -674,6 +680,15 @@ final class TimeSliderView: NSView {
         nowLabel.textColor = .labelColor
         nowLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(nowLabel)
+        for label in [startLabel, endLabel] {
+            label.font = .monospacedDigitSystemFont(ofSize: 9, weight: .regular)
+            label.textColor = .labelColor.withAlphaComponent(0.70)
+            label.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(label)
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -7).isActive = true
+        }
+        startLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16).isActive = true
+        endLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16).isActive = true
         labelLeading = nowLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16)
 
         NSLayoutConstraint.activate([
@@ -713,7 +728,6 @@ final class TimeSliderView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         // Layout (flipped, top→bottom): now-label row (~18pt), gap, track (3pt), gap, edge labels.
-        let trackY: CGFloat = 30
         let path = NSBezierPath(roundedRect: trackRect, xRadius: 1.5, yRadius: 1.5)
         NSColor.labelColor.withAlphaComponent(0.15).setFill()
         path.fill()
@@ -722,22 +736,6 @@ final class TimeSliderView: NSView {
         NSColor.controlAccentColor.setFill()
         NSBezierPath(rect: thumbRect).fill()
 
-        // Edge labels under the track, readable secondary color.
-        let style = NSMutableParagraphStyle()
-        style.lineBreakMode = .byClipping
-        let small: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
-            .foregroundColor: NSColor.labelColor.withAlphaComponent(0.70),
-            .paragraphStyle: style,
-        ]
-        let fmt = formatter
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.dateFormat = store.twentyFourHour ? "HH:mm" : "h a"
-
-        let fromStr = NSAttributedString(string: fmt.string(from: Calendar.current.startOfDay(for: Date())), attributes: small)
-        let toStr = NSAttributedString(string: fmt.string(from: TZTime.preview(minutes: 1439)), attributes: small)
-        fromStr.draw(at: NSPoint(x: 16, y: trackY + 12))
-        toStr.draw(at: NSPoint(x: bounds.width - 16 - toStr.size().width, y: trackY + 12))
     }
 
     private func updateNowLabel() {
@@ -745,6 +743,9 @@ final class TimeSliderView: NSView {
         df.locale = Locale(identifier: "en_US_POSIX")
         df.dateFormat = store.twentyFourHour ? "HH:mm" : "h:mm a"
         nowLabel.stringValue = df.string(from: currentDate)
+        df.dateFormat = store.twentyFourHour ? "HH:mm" : "h a"
+        startLabel.stringValue = df.string(from: Calendar.current.startOfDay(for: .now))
+        endLabel.stringValue = df.string(from: TZTime.preview(minutes: 1439))
 
         let trackWidth = bounds.width - 32
         let x = 16 + trackWidth * CGFloat(minutes / 1440)

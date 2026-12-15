@@ -324,3 +324,17 @@ background.layout()
 try expect(background.maskImage?.size == background.bounds.size, "backdrop mask follows panel resize")
 print("PASS visual-effect mask size and resize")
 
+search.stringValue = "London"
+searchController.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: search))
+searchController.finishEditing()
+try expect(search.stringValue.isEmpty, "panel close clears search")
+try expect(descendants(searchRoot, of: NSButton.self).allSatisfy { $0.action != NSSelectorFromString("selectMatch:") }, "panel close removes search results")
+settle()
+let sliderLabels = descendants(slider, of: NSTextField.self)
+let topText = sliderLabels[0].alignmentRect(forFrame: sliderLabels[0].frame)
+for label in sliderLabels.dropFirst() {
+    let bottomText = label.alignmentRect(forFrame: label.frame)
+    try expect(abs(topText.minY - (slider.bounds.height - bottomText.maxY)) < 0.1, "equal slider outer text insets")
+}
+print("PASS search reset on close and balanced slider label insets")
+
