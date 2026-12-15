@@ -155,7 +155,7 @@ print("PASS settings grid, symmetric equal segments, slider label constraints")
 
 try expect(abs(slider.trackRect.minY - slider.thumbRect.minY - (slider.thumbRect.maxY - slider.trackRect.maxY)) < 0.01, "symmetric slider thumb")
 try expect(quitTitle.textColor == .labelColor, "Quit normal color")
-try expect(dateTitle.textColor == .secondaryLabelColor, "date heading secondary color")
+try expect(dateTitle.textColor == .tertiaryLabelColor, "date heading tertiary color")
 try expect(descendants(quitRow, of: NSImageView.self).first?.image != nil, "Quit icon")
 print("PASS centered thumb, Quit icon and label colors")
 
@@ -315,4 +315,12 @@ _ = unchangedItem.target?.perform(unchangedItem.action!, with: unchangedItem)
 _ = unchangedRow.control(unchangedField, textView: NSTextView(), doCommandBy: #selector(NSResponder.insertNewline(_:)))
 try expect(renameStore.clocks[0].name == "Moscow", "Enter without editing preserves Moscow")
 print("PASS unchanged rename preserves original short name")
+
+let background = PanelBackgroundView(frame: NSRect(x: 0, y: 0, width: 280, height: 500))
+background.layout()
+try expect(background.maskImage?.size == background.bounds.size, "backdrop has rounded mask")
+background.setFrameSize(NSSize(width: 280, height: 600))
+background.layout()
+try expect(background.maskImage?.size == background.bounds.size, "backdrop mask follows panel resize")
+print("PASS visual-effect mask size and resize")
 

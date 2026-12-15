@@ -289,7 +289,7 @@ final class HairlineView: NSView {
     override var isFlipped: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.separatorColor.withAlphaComponent(0.6).setFill()
+        NSColor.labelColor.withAlphaComponent(0.16).setFill()
         dirtyRect.fill()
     }
 
@@ -727,7 +727,7 @@ final class TimeSliderView: NSView {
         style.lineBreakMode = .byClipping
         let small: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: NSColor.labelColor.withAlphaComponent(0.70),
             .paragraphStyle: style,
         ]
         let fmt = formatter
@@ -883,7 +883,7 @@ final class DateFormatRowView: NSView {
         translatesAutoresizingMaskIntoConstraints = false
 
         let label = NSTextField(labelWithString: L10n.dateFormat)
-        label.textColor = .secondaryLabelColor
+        label.textColor = .tertiaryLabelColor
         label.font = .systemFont(ofSize: 13)
         label.translatesAutoresizingMaskIntoConstraints = false
 

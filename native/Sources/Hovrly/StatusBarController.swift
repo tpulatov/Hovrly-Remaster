@@ -7,6 +7,21 @@ private final class PopoverPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
+final class PanelBackgroundView: NSVisualEffectView {
+    override func layout() {
+        super.layout()
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        // Mask the visual-effect backdrop itself, not only its content layer.
+        if maskImage?.size != bounds.size {
+            maskImage = NSImage(size: bounds.size, flipped: false) { rect in
+                NSColor.white.setFill()
+                NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10).fill()
+                return true
+            }
+        }
+    }
+}
+
 /// Owns the menu-bar status item: title building, a minute tick, and the popover panel.
 ///
 /// The popover is a borderless NSPanel positioned manually under the status item,
@@ -78,7 +93,7 @@ final class StatusBarController: NSObject {
         if panel == nil {
             // Vibrant background like NSPopover, rounded corners, no arrow.
             let vc = popoverVC!
-            let effect = NSVisualEffectView()
+            let effect = PanelBackgroundView()
             effect.material = .popover
             effect.blendingMode = .behindWindow
             effect.state = .active
