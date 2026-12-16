@@ -101,6 +101,24 @@ for use24 in [true, false] {
     try expect(row.bounds.contains(capsule.frame), "highlight inside row")
     try expect(abs(badge.frame.minX - 6) < 0.1, "badge inset")
     try expect(abs(capsule.bounds.height - 32) < 0.1, "stadium height")
+    for time in ["5:25 AM", "12:25 AM", "1:25 PM", "12:59 PM", "00:00", "23:59"] {
+        for day in [true, false] {
+            badge.refresh(time: time, morning: day)
+            root.layoutSubtreeIfNeeded()
+            let expectedWidth: CGFloat = time.hasSuffix("AM") || time.hasSuffix("PM") ? 78 : 70
+            try expect(abs(badge.frame.width - expectedWidth) < 0.1, "fixed badge width: \(time)")
+            let text = descendants(badge, of: NSTextField.self)[0]
+            try expect(text.fittingSize.width <= text.frame.width + 0.1, "badge text fits: \(time)")
+            let icon = descendants(badge, of: NSImageView.self)[0]
+            let area = text.alignmentRect(forFrame: text.frame)
+            let iconArea = icon.alignmentRect(forFrame: icon.frame)
+            let group = badge.convert(iconArea.union(area), from: text.superview)
+            try expect(abs(group.midX - badge.bounds.midX) <= 0.5, "icon and time group centered within pixel rounding")
+            try expect(abs(area.minX - iconArea.maxX - 4) < 0.1, "compact icon-to-time gap")
+            let paragraph = text.attributedStringValue.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
+            try expect(paragraph?.alignment == .center, "attributed time preserves centered alignment")
+        }
+    }
 }
 let field = descendants(row, of: NSTextField.self).first { $0.delegate === row }!
 field.isEditable = true

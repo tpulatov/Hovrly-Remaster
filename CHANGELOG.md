@@ -1,3 +1,13 @@
+# 1.1
+
+## English
+
+- Optimized time display in 12-hour format.
+
+## Русский
+
+- Оптимизация отображения времени в 12-часовом формате.
+
 # 1.0
 
 ## English

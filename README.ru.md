@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tpulatov/Howrly-Remaster/releases/latest"><img src="https://img.shields.io/badge/скачать-v1.0-3478F6?style=flat-square" alt="Скачать v1.0"></a>
+  <a href="https://github.com/tpulatov/Howrly-Remaster/releases/latest"><img src="https://img.shields.io/badge/скачать-v1.1-3478F6?style=flat-square" alt="Скачать v1.1"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 13 или новее">
   <img src="https://img.shields.io/badge/Apple_Silicon-arm64-18181B?style=flat-square" alt="Apple Silicon arm64">
   <img src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift и AppKit">

@@ -311,7 +311,7 @@ final class HairlineView: NSView {
 final class TimeBadgeView: NSView {
     private let icon = NSImageView()
     private let label = NSTextField(labelWithString: "")
-    private var widthConstraint: NSLayoutConstraint!
+    private var badgeWidth: NSLayoutConstraint!
 
     init() {
         super.init(frame: .zero)
@@ -325,31 +325,33 @@ final class TimeBadgeView: NSView {
         icon.translatesAutoresizingMaskIntoConstraints = false
 
         label.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        label.alignment = .center
         label.textColor = .black
         label.translatesAutoresizingMaskIntoConstraints = false
 
-        addSubview(icon)
-        addSubview(label)
-        widthConstraint = widthAnchor.constraint(greaterThanOrEqualToConstant: 70)
+        let content = NSStackView(views: [icon, label])
+        content.spacing = 4
+        content.alignment = .centerY
+        content.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(content)
+        badgeWidth = widthAnchor.constraint(equalToConstant: 70)
         NSLayoutConstraint.activate([
-            widthConstraint,
+            badgeWidth,
             heightAnchor.constraint(equalToConstant: 22),
-            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
-            icon.centerYAnchor.constraint(equalTo: centerYAnchor),
+            content.centerXAnchor.constraint(equalTo: centerXAnchor),
+            content.centerYAnchor.constraint(equalTo: centerYAnchor),
+            content.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 4),
+            content.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -4),
             icon.widthAnchor.constraint(equalToConstant: 12),
             icon.heightAnchor.constraint(equalToConstant: 12),
-            label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 4),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
         ])
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     func refresh(time: String, morning: Bool) {
+        badgeWidth.constant = time.hasSuffix("AM") || time.hasSuffix("PM") ? 78 : 70
         label.stringValue = time
-        let textW = label.sizeThatFits(NSSize(width: CGFloat.greatestFiniteMagnitude, height: 22)).width
-        widthConstraint.constant = max(70, 7 + 12 + 4 + textW + 7)
         let symbol = morning ? "sun.max.fill" : "moon.fill"
         let cfg = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
         icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
@@ -363,6 +365,18 @@ final class TimeBadgeView: NSView {
             label.textColor = .white
             icon.contentTintColor = NSColor(red: 0.78, green: 0.82, blue: 1.0, alpha: 1) // pale blue
         }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        let text = NSMutableAttributedString(string: time, attributes: [
+            .paragraphStyle: paragraph,
+            .font: NSFont.monospacedDigitSystemFont(ofSize: time.hasSuffix("AM") || time.hasSuffix("PM") ? 11 : 12, weight: .medium),
+            .foregroundColor: morning ? NSColor.black : NSColor.white
+        ])
+        for suffix in [" AM", " PM"] where time.hasSuffix(suffix) {
+            text.addAttribute(.font, value: NSFont.systemFont(ofSize: 7, weight: .medium),
+                              range: NSRange(location: (time as NSString).length - 3, length: 3))
+        }
+        label.attributedStringValue = text
     }
 }
 
